@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "plugins": [
+    {
+      "id": "sketchup-mcp",
+      "status": "available",
+      "version": "0.7.0",
+      "downloadUrl": "https://github.com/Luciansvon/Plugin-MCP-Sket/releases/download/v0.7.0/SketchUp-MCP-0.7.0.rbz"
+    },
+    {
+      "id": "bom-workshop",
+      "status": "available",
+      "version": "0.2.1",
+      "downloadUrl": "https://github.com/Luciansvon/Plugin-MCP-Sket/releases/download/v0.7.0/BOM-Workshop-0.2.1.rbz"
+    },
+    {
+      "id": "cadops-studio",
+      "status": "available",
+      "version": "0.3.0",
+      "downloadUrl": "https://github.com/Luciansvon/Plugin-MCP-Sket/releases/download/v0.7.0/CadOps-Studio-0.3.0-windows-x64.rbz"
+    },
+    {
+      "id": "ecodraft",
+      "status": "available",
+      "version": "0.3.2",
+      "downloadUrl": "https://github.com/Luciansvon/Plugin-MCP-Sket/releases/download/v0.7.0/ecodraft-0.3.2-windows-x64.rbz"
+    },
+    {
+      "id": "joinery-studio",
+      "status": "available",
+      "version": "0.2.1",
+      "downloadUrl": "https://github.com/Luciansvon/Plugin-MCP-Sket/releases/download/v0.7.0/Joinery-Studio-0.2.1.rbz"
+    },
+    {
+      "id": "pulgin-namer",
+      "status": "available",
+      "version": "0.6.0",
+      "downloadUrl": "https://github.com/Luciansvon/Plugin-MCP-Sket/releases/download/v0.7.0/pulgin_namer-0.6.0.rbz"
+    },
+    {
+      "id": "palettegen",
+      "status": "available",
+      "version": "1.0.0",
+      "downloadUrl": "https://github.com/Luciansvon/Plugin-MCP-Sket/releases/download/v0.7.0/plugin-palleteGen-1.0.0.rbz"
+    },
+    {
+      "id": "stress-test",
+      "status": "available",
+      "version": "0.6.0",
+      "downloadUrl": "https://github.com/Luciansvon/Plugin-MCP-Sket/releases/download/v0.7.0/luciansvon_stress_test-0.6.0-windows-x64.rbz"
+    },
+    {
+      "id": "sket-cnc",
+      "status": "held",
+      "version": "0.1.0"
+    }
+  ]
+}
