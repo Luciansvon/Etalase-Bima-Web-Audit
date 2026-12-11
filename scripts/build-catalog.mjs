@@ -1,7 +1,8 @@
-import {readFileSync, writeFileSync, existsSync} from 'node:fs';
+import {readFileSync, existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve, dirname} from 'node:path';
 import assert from 'node:assert/strict';
+import {versionManifest,writeAtomically} from './catalog-output.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const at = (p) => resolve(root, p);
 const read = (p) => readFileSync(at(p),'utf8');
@@ -26,9 +27,10 @@ function render(items, template) {
       assert(imagePattern.test(p.image) && text(p.imageAlt), p.id+': nama/alt gambar invalid');
       assert(existsSync(at('dist/assets/plugins/'+p.image)), p.id+': file gambar belum ada');
     }
+    const keywords = [downloadable?'sketchup plugin rbz unduh download':'sketchup plugin',p.keywords].filter(Boolean).join(' ');
     const label = esc(p.name)+' v'+esc(p.version)+' untuk '+esc(p.platform);
     return [
-      '          <li class="work-card'+(p.image?' has-work-preview':'')+'" id="karya-'+esc(p.id)+'" data-category="plugin" data-keywords="sketchup plugin rbz unduh download '+esc(p.keywords ?? '')+'">',
+      '          <li class="work-card'+(p.image?' has-work-preview':'')+'" id="karya-'+esc(p.id)+'" data-category="plugin" data-keywords="'+esc(keywords)+'">',
       '            <article>',
       p.image ? '              <div class="card-cover work-preview"><img src="assets/plugins/'+esc(p.image)+'" alt="'+esc(p.imageAlt)+'" width="720" height="360" loading="lazy" decoding="async"></div>' : '',
       '              <div class="card-body">',
@@ -56,12 +58,19 @@ if (process.argv.includes('--test')) {
   const next=render([...items,example],template);
   assert(next.includes('id="karya-uji-tambah-plugin"') && next.includes('Uji &lt;baru&gt;') && next.includes((items.length+Array.from(template.matchAll(/id="karya-([\w-]+)"/g)).length+1)+' karya'));
   assert(!next.includes('assets/plugins/undefined'));
+  assert.equal([...next.matchAll(/data-category="plugin" data-keywords="[^"]*\bunduh\b[^"]*"/g)].length,items.filter(p=>p.status==='available').length);
   assert.throws(()=>render([...items,items[0]],template),/duplikat/);
   assert.throws(()=>render([...items,{...example,image:'hilang.webp',imageAlt:'contoh'}],template),/belum ada/);
   assert.throws(()=>render([...items,{...example,downloadUrl:items[0].downloadUrl}],template),/held/);
   assert.throws(()=>render([...items,{...example,status:'available',size:'1 KiB',downloadUrl:'https://bukan-github.test/a.rbz'}],template),/tautan/);
   console.log('Lulus: kartu baru, escaping, fallback, ID duplikat, aset hilang, hold, dan validasi tautan.');
 }
-if (process.argv.includes('--check')) assert.equal(read('dist/index.html'),html,'HTML belum sinkron; jalankan node scripts/build-catalog.mjs');
-else writeFileSync(at('dist/index.html'),html);
+const manifest=versionManifest(items);
+if(process.argv.includes('--check')){
+  assert.equal(read('dist/index.html'),html,'HTML belum sinkron; jalankan node scripts/build-catalog.mjs');
+  assert.equal(read('dist/plugin-versions.json'),manifest,'Manifest versi belum sinkron; jalankan node scripts/build-catalog.mjs');
+}else{
+  writeAtomically(at('dist/index.html'),html);
+  writeAtomically(at('dist/plugin-versions.json'),manifest);
+}
 console.log(items.length+' kartu / '+items.filter(p=>p.status==='available').length+' unduhan.');

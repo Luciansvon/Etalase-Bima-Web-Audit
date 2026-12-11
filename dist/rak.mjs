@@ -1,5 +1,7 @@
 import {pose,scrollPhase} from './rak-motion.mjs';
 import {finishFor} from './rak-material.mjs';
+import {applyCamera,cameraLayout} from './rak-camera.mjs';
+import {choosePoster,createFrameGate} from './rak-state.mjs';
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const compact=matchMedia('(max-height:31rem) and (orientation:landscape)');
@@ -10,7 +12,7 @@ const canvas=backdrop.querySelector('canvas');
 const story=main.querySelector('#bangku-story');
 const chapters=[...story.querySelectorAll('.bench-chapter')];
 const collection=main.querySelector('#koleksi');
-let renderer, draw, pending, raf=0, bounds;
+let renderer, draw, pending, raf=0, bounds, disposeScene, fallbackWatching=false;
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
 const smooth=(x)=>{const t=clamp(x);return t*t*(3-2*t)};
 function schedule(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw?.();});}
@@ -18,39 +20,55 @@ function measure(){bounds=null;schedule();}
 function toggle(on){main.classList.toggle('scene-live',on);measure();}
 let failed=false;
 
-    function ranges(y,vh) {
-      const root=main.getBoundingClientRect();
-      const marks=chapters.map(ch=>{const r=ch.getBoundingClientRect();return y+r.top+r.height*.45-vh*.46});
-      const collect=collection.getBoundingClientRect();
-      const start=Math.max(y+root.top,0)+vh*.11;
-      marks[0]=Math.max(start+100,marks[0]);
-      marks[1]=Math.max(marks[0]+130,marks[1]);
-      const end=Math.max(marks[1]+125,y+collect.top-vh*.46);
-      return {marks:[start,...marks,end],collect:y+collect.top,tail:y+root.bottom};
-    }
+function ranges(y,vh) {
+  const root=main.getBoundingClientRect();
+  const marks=chapters.map(ch=>{const r=ch.getBoundingClientRect();return y+r.top+r.height*.45-vh*.46});
+  const collect=collection.getBoundingClientRect();
+  const start=Math.max(y+root.top,0)+vh*.11;
+  marks[0]=Math.max(start+100,marks[0]);
+  marks[1]=Math.max(marks[0]+130,marks[1]);
+  const end=Math.max(marks[1]+125,y+collect.top-vh*.46);
+  return {marks:[start,...marks,end],collect:y+collect.top,tail:y+root.bottom};
+}
 const stills=[...backdrop.querySelectorAll('.scene-stills img')];
 function staticDraw(){
   if(!main.classList.contains('scene-live'))return;
   const y=scrollY,vh=innerHeight;
   const {marks,collect}=bounds??(bounds=ranges(y,vh));
   const p=scrollPhase(y,marks);
-  const poster=p<.57||p>2.62?0:p<1.60?1:2;
+  const poster=choosePoster(stills,p<.57||p>2.62?0:p<1.60?1:2);
   const entering=smooth((y-collect+vh*.74)/(vh*.72));
   stills.forEach((img,i)=>{img.hidden=i!==poster});
   backdrop.style.setProperty('--scene-opacity',(1-entering*.72).toFixed(3));
   backdrop.style.setProperty('--poster-scale',(1-entering*.29).toFixed(3));
   backdrop.dataset.phase=p.toFixed(3);
 }
+function updateStills(){
+  const usable=choosePoster(stills,0)>=0 && !reduced.matches && !compact.matches;
+  main.classList.toggle('scene-static',usable);
+  toggle(usable);
+  if(usable)staticDraw();
+}
 function enableStills(){
   draw=staticDraw;
-  const activate=()=>{
-    if(reduced.matches||compact.matches||!stills.every(img=>img.naturalWidth>0))return toggle(false);
-    main.classList.add('scene-static');
-    toggle(true);
-    staticDraw();
-  };
-  if(stills.every(img=>img.complete))activate();
-  else for(const img of stills)img.addEventListener('load',activate,{once:true});
+  if(!fallbackWatching){
+    for(const img of stills){
+      img.addEventListener('load',updateStills);
+      img.addEventListener('error',updateStills);
+    }
+    fallbackWatching=true;
+  }
+  // If the images are still in flight, immediately show the in-flow posters.
+  updateStills();
+}
+function fallback(reason){
+  failed=true;
+  if(disposeScene){disposeScene();disposeScene=undefined;}
+  renderer?.dispose();
+  renderer=undefined;
+  backdrop.dataset.renderer='still';
+  backdrop.dataset.reason=reason;
+  enableStills();
 }
 
 async function init(){
@@ -66,6 +84,7 @@ async function init(){
       import('./assets/bangku/three.module.min.js'),
       fetch('./assets/bangku/rak-parts.json').then(res=>{if(!res.ok)throw Error('Geometry missing');return res.json();})
     ]);
+    if(failed)return;
     renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
     renderer.setPixelRatio(Math.min(1.45,devicePixelRatio||1));
     renderer.setClearColor(0,0);
@@ -94,7 +113,12 @@ async function init(){
       node.castShadow=true;node.receiveShadow=true;scene.add(node);
       return node;
     });
-    const look=new T.Vector3(),pos=new T.Vector3();
+    disposeScene=()=>{
+      scene.traverse(object=>{object.geometry?.dispose();object.material?.dispose();});
+      key.shadow.dispose();
+    };
+    const scratch={look:new T.Vector3(),eye:new T.Vector3()};
+    const needsRender=createFrameGate();
     let oldW=0,oldH=0;
     draw=()=>{
       if(!main.classList.contains('scene-live'))return;
@@ -102,18 +126,12 @@ async function init(){
       if(!w||!h)return;
       const {marks,collect,tail}=bounds??(bounds=ranges(y,vh));
       if(y>tail)return;
-      if(w!==oldW||h!==oldH){oldW=w;oldH=h;renderer.setSize(w,h,false);}
-      const p=scrollPhase(y,marks), s=pose(p), isPhone=phone.matches;
+      const p=scrollPhase(y,marks), isPhone=phone.matches;
       const entering=smooth((y-collect+vh*.74)/(vh*.72));
-      const compactDistance=isPhone?Math.max(1.10,.92/(w/h)):1;
-      const dist=(isPhone?compactDistance:1)*(1+entering*.48);
-      look.set(...s.target);
-      pos.set(...s.eye).sub(look).multiplyScalar(dist).add(look);
-      camera.aspect=w/h;camera.position.copy(pos);camera.lookAt(look);
-      camera.updateProjectionMatrix();
-      camera.projectionMatrix.elements[8]=isPhone?-.05:-.43+(s.detail*.17)-(entering*.19);
-      camera.projectionMatrix.elements[9]=isPhone?.29+entering*.05:-.045;
-      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      if(!needsRender([p,entering,w,h,isPhone]))return;
+      if(w!==oldW||h!==oldH){oldW=w;oldH=h;renderer.setSize(w,h,false);}
+      const s=pose(p);
+      applyCamera(T,camera,s,cameraLayout(w,h,isPhone,s.detail,entering),scratch);
       nodes.forEach((n,i)=>n.position.set(...s.parts[i]));
       backdrop.style.setProperty('--scene-opacity',(1-entering*.72).toFixed(3));
       backdrop.dataset.phase=p.toFixed(3);
@@ -122,14 +140,14 @@ async function init(){
     };
     if(!reduced.matches&&!compact.matches){backdrop.dataset.renderer="webgl";toggle(true);draw();}
   } catch(error) {
-    backdrop.dataset.renderer="still";
-    backdrop.dataset.reason=error?.message||"Unavailable";
-    failed=true;
-    enableStills();
+    fallback(error?.message||'Unavailable');
   } finally {pending=false;}
 }
 
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;backdrop.dataset.renderer='still';enableStills();});
+canvas.addEventListener('webglcontextlost',()=>{
+  // This scene uses the poster for the rest of this visit.
+  fallback('WebGL context lost');
+});
 for(const watch of [reduced,compact,phone])watch.addEventListener('change',init);
 window.addEventListener('scroll',schedule,{passive:true});
 window.addEventListener('resize',measure,{passive:true});

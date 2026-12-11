@@ -1,0 +1,9 @@
+{
+  "name": "etalase-bima-web-audit",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node scripts/build-catalog.mjs --check --test && node scripts/check-rak.mjs && node --test scripts/*.test.mjs"
+  }
+}

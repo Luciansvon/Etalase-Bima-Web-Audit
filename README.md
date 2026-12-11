@@ -1,10 +1,10 @@
 # Etalase Bima · Latar Rak 3D
 
-Salinan privat untuk audit versi **Rak 3D v3**, bukan repo deploy. Halaman statis berisi katalog plugin SketchUp dan skill AI. Latar menggunakan rak display CAD tujuh komponen: rak utuh → terurai → zoom sambungan. Desain rak ini hanya untuk demo, bukan produk TA atau gambar siap produksi.
+Salinan terpisah untuk audit versi **Rak 3D v3**, bukan repo deploy. Halaman statis berisi katalog plugin SketchUp dan skill AI. Latar menggunakan rak display CAD tujuh komponen: rak utuh → terurai → zoom sambungan. Desain rak ini hanya untuk demo, bukan produk TA atau gambar siap produksi.
 
 ## Jalankan lokal
 
-Perlu Node.js 22+ untuk tes dan Python 3 untuk server statis. Tidak perlu npm install, API key, akun ChatGPT, atau akun GitHub untuk menjalankan berkas yang sudah diunduh.
+Perlu Node.js 18+ untuk tes (Node LTS yang masih didukung disarankan) dan Python 3 untuk server statis. Tidak perlu npm install, API key, akun ChatGPT, atau akun GitHub untuk menjalankan berkas yang sudah diunduh.
 
 ```sh
 node scripts/build-catalog.mjs --check --test

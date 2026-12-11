@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFile, writeFile, rename} from 'node:fs/promises';
-import {pathToFileURL} from 'node:url';
+import {readFile} from 'node:fs/promises';
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import {versionManifest,writeAtomically} from './catalog-output.mjs';
 
 export const repo = 'Luciansvon/Plugin-MCP-Sket';
 export const filename = 'etalase-release.json';
@@ -37,6 +38,7 @@ export async function resolveCatalog(base, releases, download) {
   for (const release of releases) {
     if (release.draft || release.prerelease || !release.published_at) continue;
     const {tag_name:tag,assets}=release;
+    assert(Array.isArray(assets),'Metadata aset rilis tidak valid');
     if (!assets.some(a=>a.name===filename)) continue;
     assert(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/.test(tag), 'Tag rilis tidak didukung');
     const manifest=exactAsset(assets,tag,filename);
@@ -53,9 +55,10 @@ export async function resolveCatalog(base, releases, download) {
       assert(!seen.has(id),`${tag}: ID ganda: ${id}`);
       seen.add(id);
       version(v);
-      const baseName=p.downloadUrl.split('/').at(-1), token='-'+p.version;
-      assert(baseName.includes(token),'Nama aset awal tidak memuat versi plugin');
-      assert(asset===baseName.replace(token,'-'+v),`${tag}: nama RBZ tidak cocok dengan ID dan versi ${id}`);
+      const baseName=p.downloadUrl.split('/').at(-1);
+      const match=baseName.match(/^(.*)-(\d+\.\d+\.\d+)((?:-[a-zA-Z0-9]+)*\.rbz)$/);
+      assert(match?.[2]===p.version,'Nama aset awal tidak memuat versi plugin pada akhiran RBZ');
+      assert(asset===`${match[1]}-${v}${match[3]}`,`${tag}: nama RBZ tidak cocok dengan ID dan versi ${id}`);
       assert(typeof sha256==='string' && /^[0-9a-f]{64}$/.test(sha256),`${tag}: SHA-256 tidak valid`);
       if (cmp(v,p.version)<=0) continue;
       const key=`${id}@${v}`;
@@ -121,6 +124,8 @@ async function boundedDownload(input,max) {
 
 async function main() {
   const base=JSON.parse(await readFile(new URL('catalog/plugins.json',root),'utf8'));
+  const origin=process.env.ETALASE_PUBLIC_URL;
+  assert(origin,'ETALASE_PUBLIC_URL wajib untuk memeriksa status sebelum sinkronisasi');
   const releases=[];
   const token=process.env.GITHUB_TOKEN;
   for(let page=1;page<=20;page++){
@@ -134,20 +139,15 @@ async function main() {
     assert(page<20,'Jumlah rilis melebihi batas; deploy dibatalkan');
   }
   const next=await resolveCatalog(base,releases,boundedDownload);
-  const status={schema:1,plugins:next.map(({id,status,version,downloadUrl})=>({id,status,version,downloadUrl}))};
-  const origin=process.env.ETALASE_PUBLIC_URL;
-  if(origin) {
+  {
     const baseUrl=new URL(origin);
     assert(baseUrl.protocol==='https:' && !baseUrl.username && !baseUrl.password && baseUrl.pathname==='/' && !baseUrl.search && !baseUrl.hash,'Gunakan URL dasar HTTPS Etalase');
     const response=await fetch(new URL('plugin-versions.json',baseUrl),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
     if(response.ok) assertNoRollback(next,await response.json());
     else assert(process.env.ETALASE_BOOTSTRAP==='true' && response.status===404,`Status Etalase tidak bisa diperiksa: HTTP ${response.status}`);
   }
-  const catalog=new URL('catalog/plugins.json',root);
-  const tmp=new URL('catalog/plugins.sync.tmp',root);
-  await writeFile(tmp,JSON.stringify(next,null,2)+'\n');
-  await rename(tmp,catalog);
-  await writeFile(new URL('dist/plugin-versions.json',root),JSON.stringify(status,null,2)+'\n');
+  writeAtomically(fileURLToPath(new URL('catalog/plugins.json',root)),JSON.stringify(next,null,2)+'\n');
+  writeAtomically(fileURLToPath(new URL('dist/plugin-versions.json',root)),versionManifest(next));
   const changed=next.filter((p,i)=>p.version!==base[i].version);
   console.log(changed.length?changed.map(p=>`${p.id} → ${p.version}`).join('\n'):'Tidak ada versi plugin yang berubah.');
 }

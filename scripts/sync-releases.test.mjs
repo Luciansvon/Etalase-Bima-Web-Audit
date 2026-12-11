@@ -64,3 +64,12 @@ test('pemindaian tidak bisa menurunkan versi atau memindahkan link live diam-dia
   assert.throws(()=>assertNoRollback(base,{schema:1,plugins:base.map(p=>p.id==='bom-workshop'?{...p,downloadUrl:'lain'}:p)}),/tautan/i);
   assert.doesNotThrow(()=>assertNoRollback(base.map(p=>p.id==='bom-workshop'?{...p,status:'held'}:p),{schema:1,plugins:live}));
 });
+test('tolak daftar aset rilis yang bukan array sebelum mengunduh',async()=>{
+  await assert.rejects(resolveCatalog(base,[{published_at:'2026-12-11',assets:null}],()=>assert.fail('jangan unduh')),/aset rilis/);
+});
+test('token versi RBZ harus mengganti akhiran versi, bukan teks awal nama',async()=>{
+  const modified=base.map(p=>p.id==='bom-workshop'?{...p,downloadUrl:p.downloadUrl.replace('BOM-Workshop','BOM-0.2.1-Workshop')}:p);
+  const x=setup([bom('0.2.2',{asset:'BOM-0.2.1-Workshop-0.2.2.rbz'})]);
+  const out=await resolveCatalog(modified,[x],x.fetcher);
+  assert.equal(out.find(p=>p.id==='bom-workshop').downloadUrl,x.assets[1].browser_download_url);
+});

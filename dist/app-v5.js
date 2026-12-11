@@ -40,9 +40,11 @@ function setCover(cover, photo, alt = "") {
 
 function setWorkLink(link, item) {
   link.hidden = !item.tautan;
+  link.removeAttribute("aria-label");
   if (item.tautan) {
     link.href = item.tautan;
     link.textContent = item.aksi;
+    if (item.aksiLabel) link.setAttribute("aria-label", item.aksiLabel);
   } else {
     link.removeAttribute("href");
   }
@@ -83,6 +85,16 @@ copyLink.addEventListener("click", async () => {
   }
 });
 
+// Same backdrop behavior where the dialog closedby attribute is unavailable.
+if (!("closedBy" in detail)) {
+  let backed=false;
+  const outside=event=>{
+    const r=detail.getBoundingClientRect();
+    return event.target===detail && (event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom);
+  };
+  detail.addEventListener("pointerdown",event=>{backed=outside(event);});
+  detail.addEventListener("click",event=>{if(backed&&outside(event))detail.close();backed=false;});
+}
 detail.addEventListener("close", () => {
   const id = openId;
   openId = null;
@@ -110,6 +122,7 @@ const cards = Array.from(grid.querySelectorAll(".work-card"), (card) => {
     detail: card.querySelector(".card-detail-data"),
     tautan: proof?.getAttribute("href"),
     aksi: proof?.textContent.trim(),
+    aksiLabel: proof?.getAttribute("aria-label"),
   };
 
   artwork.set(item.id, {item, label, preview: title});
