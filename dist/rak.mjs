@@ -9,8 +9,6 @@ const phone=matchMedia('(max-width:53rem)');
 const main=document.querySelector('#etalase-main');
 const backdrop=main.querySelector('.scene-frame');
 const canvas=backdrop.querySelector('canvas');
-const story=main.querySelector('#bangku-story');
-const chapters=[...story.querySelectorAll('.bench-chapter')];
 const collection=main.querySelector('#koleksi');
 let renderer, draw, pending, raf=0, bounds, disposeScene, fallbackWatching=false;
 const clamp=(x,lo=0,hi=1)=>Math.min(hi,Math.max(lo,x));
@@ -22,13 +20,12 @@ let failed=false;
 
 function ranges(y,vh) {
   const root=main.getBoundingClientRect();
-  const marks=chapters.map(ch=>{const r=ch.getBoundingClientRect();return y+r.top+r.height*.45-vh*.46});
-  const collect=collection.getBoundingClientRect();
-  const start=Math.max(y+root.top,0)+vh*.11;
-  marks[0]=Math.max(start+100,marks[0]);
-  marks[1]=Math.max(marks[0]+130,marks[1]);
-  const end=Math.max(marks[1]+125,y+collect.top-vh*.46);
-  return {marks:[start,...marks,end],collect:y+collect.top,tail:y+root.bottom};
+  const collect=y+collection.getBoundingClientRect().top;
+  const start=Math.max(y+root.top,0)+vh*.1;
+  const open=Math.max(start+90,collect-vh*.64);
+  const detail=Math.max(open+105,collect-vh*.25);
+  const end=Math.max(detail+140,collect+vh*.40);
+  return {marks:[start,open,detail,end],collect,tail:y+root.bottom};
 }
 const stills=[...backdrop.querySelectorAll('.scene-stills img')];
 function staticDraw(){

@@ -132,3 +132,9 @@
     box-shadow:0 6px 22px 12px var(--studio-paper);
   }
 }
+
+/* Bring visitors to the collection on the first scroll. */
+.scene-live .hero-inner { min-height:clamp(31rem,77svh,51rem); }
+@media (max-width:53rem) {
+  .scene-live .hero-inner { min-height:clamp(30rem,82svh,43rem); }
+}
