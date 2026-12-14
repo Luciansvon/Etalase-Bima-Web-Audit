@@ -52,6 +52,7 @@ function enableStills(){
     for(const img of stills){
       img.addEventListener('load',updateStills);
       img.addEventListener('error',updateStills);
+      if(img.dataset.src)img.src=img.dataset.src;
     }
     fallbackWatching=true;
   }

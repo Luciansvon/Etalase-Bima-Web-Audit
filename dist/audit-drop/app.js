@@ -6,6 +6,13 @@
   const clearJsonBtn = document.getElementById('clear-json-btn');
   const submitSingleBtn = document.getElementById('submit-single-btn');
   const receiptOutput = document.getElementById('receipt-output');
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const taskToken = fragment.get('task');
+  if (taskToken) {
+    history.replaceState(null, '', location.pathname + location.search);
+    document.getElementById('passcode-panel').hidden = true;
+    document.getElementById('task-link-mode').hidden = false;
+  }
 
   function stripFences(text) {
     const trimmed = String(text || '').trim();
@@ -40,7 +47,9 @@
     }
 
     const headers = { 'Content-Type': 'application/json' };
-    if (pass) {
+    if (taskToken) {
+      headers['X-Audit-Task-Invite'] = taskToken;
+    } else if (pass) {
       headers['X-Audit-Passcode'] = pass;
     }
 
@@ -63,6 +72,11 @@
       }
 
       if (res.ok && data && data.receipt_text) {
+        setReceipt(data.receipt_text, 'accepted');
+        return;
+      }
+
+      if (res.status === 409 && data?.status === 'ALREADY_SUBMITTED') {
         setReceipt(data.receipt_text, 'accepted');
         return;
       }

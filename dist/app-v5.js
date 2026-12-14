@@ -1,3 +1,4 @@
+(() => {
 const categoryNames = new Map([
   ["skill-ai", "Skill AI"],
   ["plugin", "Plugin"],
@@ -12,15 +13,20 @@ const emptyMessage = document.querySelector("#pesan-kosong");
 const clearSearch = document.querySelector("#hapus-cari");
 const filters = document.querySelectorAll("[data-filter]");
 const categoryLinks = document.querySelectorAll("[data-nav]");
+const navLinks = document.querySelectorAll(".site-nav [data-nav]");
+const controls = document.querySelector("#controls");
+if (![collection, grid, search, status, empty, emptyMessage, clearSearch, controls].every(Boolean)) return;
 const detail = document.querySelector("#detail-karya");
-const detailCover = detail.querySelector(".detail-cover");
-const detailCategory = detail.querySelector(".detail-category");
-const detailTitle = detail.querySelector("#judul-detail");
-const detailSummary = detail.querySelector(".detail-summary");
-const detailLink = detail.querySelector(".detail-link");
-const copyLink = detail.querySelector("#salin-link-karya");
-const copyStatus = detail.querySelector("#status-link-karya");
-const copyFallback = detail.querySelector("#url-karya");
+const detailCover = detail?.querySelector(".detail-cover");
+const detailCategory = detail?.querySelector(".detail-category");
+const detailTitle = detail?.querySelector("#judul-detail");
+const detailSummary = detail?.querySelector(".detail-summary");
+const detailLink = detail?.querySelector(".detail-link");
+const copyLink = detail?.querySelector("#salin-link-karya");
+const copyStatus = detail?.querySelector("#status-link-karya");
+const copyFallback = detail?.querySelector("#url-karya");
+const canShowWork = typeof detail?.showModal === "function" &&
+  [detailCover?.querySelector("img"), detailCategory, detailTitle, detailSummary, detailLink].every(Boolean);
 const artwork = new Map();
 let openId = null;
 
@@ -52,7 +58,7 @@ function setWorkLink(link, item) {
 
 function showWork(id) {
   const work = artwork.get(id);
-  if (!work || typeof detail.showModal !== "function") return false;
+  if (!work || !canShowWork) return false;
 
   const {item, label, preview} = work;
   openId = id;
@@ -62,8 +68,8 @@ function showWork(id) {
   detail.classList.toggle("preview-detail", Boolean(item.foto));
   setCover(detailCover, item.foto, item.alt);
   setWorkLink(detailLink, item);
-  copyStatus.textContent = "";
-  copyFallback.hidden = true;
+  if (copyStatus) copyStatus.textContent = "";
+  if (copyFallback) copyFallback.hidden = true;
   if (!detail.open) {
     preview.focus({ preventScroll: true });
     detail.showModal();
@@ -72,7 +78,7 @@ function showWork(id) {
   return true;
 }
 
-copyLink.addEventListener("click", async () => {
+if (copyLink && copyStatus && copyFallback) copyLink.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(window.location.href);
     copyStatus.textContent = "Tautan disalin.";
@@ -86,7 +92,7 @@ copyLink.addEventListener("click", async () => {
 });
 
 // Same backdrop behavior where the dialog closedby attribute is unavailable.
-if (!("closedBy" in detail)) {
+if (canShowWork && !("closedBy" in detail)) {
   let backed=false;
   const outside=event=>{
     const r=detail.getBoundingClientRect();
@@ -95,7 +101,7 @@ if (!("closedBy" in detail)) {
   detail.addEventListener("pointerdown",event=>{backed=outside(event);});
   detail.addEventListener("click",event=>{if(backed&&outside(event))detail.close();backed=false;});
 }
-detail.addEventListener("close", () => {
+detail?.addEventListener("close", () => {
   const id = openId;
   openId = null;
   if (!id || window.location.hash !== `#karya-${id}`) return;
@@ -107,16 +113,16 @@ detail.addEventListener("close", () => {
   }
 });
 
-const cards = Array.from(grid.querySelectorAll(".work-card"), (card) => {
+const cards = Array.from(grid.querySelectorAll(".work-card")).map((card) => {
   const title = card.querySelector(".card-title-link");
-  const label = card.querySelector(".card-category").textContent.trim();
-  const summary = card.querySelector(".card-summary").textContent.trim();
+  const label = card.querySelector(".card-category")?.textContent.trim() || categoryNames.get(card.dataset.category) || "";
+  const summary = card.querySelector(".card-summary")?.textContent.trim() || "";
   const proof = card.querySelector(".card-link");
   const image = card.querySelector(".card-cover img");
   const item = {
     id: card.id.slice("karya-".length),
     kategori: card.dataset.category,
-    judul: title.textContent.trim(),
+    judul: title?.textContent.trim() || card.id,
     foto: image?.getAttribute("src"),
     alt: image?.alt,
     detail: card.querySelector(".card-detail-data"),
@@ -125,8 +131,8 @@ const cards = Array.from(grid.querySelectorAll(".work-card"), (card) => {
     aksiLabel: proof?.getAttribute("aria-label"),
   };
 
-  artwork.set(item.id, {item, label, preview: title});
-  if (typeof detail.showModal === "function") {
+  if (canShowWork && item.id && title && item.detail?.content) {
+    artwork.set(item.id, {item, label, preview: title});
     title.setAttribute("aria-haspopup", "dialog");
     title.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -170,7 +176,7 @@ function selectCategory(category) {
     button.setAttribute("aria-pressed", String(button.dataset.filter === activeCategory));
   }
 
-  for (const link of categoryLinks) {
+  for (const link of navLinks) {
     if (link.dataset.nav === activeCategory) link.setAttribute("aria-current", "true");
     else link.removeAttribute("aria-current");
   }
@@ -182,7 +188,7 @@ function readCategoryFromUrl() {
   const hash = window.location.hash.slice(1);
   if (hash.startsWith("karya-")) {
     const work = artwork.get(hash.slice(6));
-    if (work && typeof detail.showModal === "function") {
+    if (work) {
       if (!detail.open) {
         collection.scrollIntoView({ behavior: "instant", block: "start" });
         search.value = "";
@@ -192,7 +198,7 @@ function readCategoryFromUrl() {
       return;
     }
   }
-  if (detail.open) {
+  if (detail?.open) {
     openId = null;
     detail.close();
   }
@@ -226,7 +232,7 @@ clearSearch.addEventListener("click", () => {
 });
 
 window.addEventListener("hashchange", readCategoryFromUrl);
-document.querySelector("#controls").hidden = false;
+controls.hidden = false;
 selectCategory("semua");
 readCategoryFromUrl();
 
@@ -238,3 +244,4 @@ for (const link of document.querySelectorAll('a[href="#koleksi"]')) {
     collection.focus({preventScroll:true});
   });
 }
+})();

@@ -30,6 +30,21 @@
       <p id="status-banner" class="status-banner" role="status" aria-live="polite">Locked. Enter Admin Passcode to load findings.</p>
     </section>
 
+    <section class="panel" id="ai-link-panel" aria-labelledby="ai-link-heading" hidden>
+      <h2 id="ai-link-heading">Link tetap untuk AI</h2>
+      <p>Buat sekali, simpan prompt di Gemini Task, lalu pakai lagi. Link ini hanya bisa kirim laporan.</p>
+      <p id="ai-link-status" role="status" aria-live="polite"></p>
+      <div class="actions">
+        <button type="button" id="ai-link-create" class="btn-primary" disabled>Buat link tetap</button>
+        <button type="button" id="ai-link-revoke" class="btn-secondary" disabled>Cabut link</button>
+      </div>
+      <div class="field" id="ai-prompt-wrap" hidden>
+        <label for="ai-prompt">Prompt siap dipakai di Gemini Task (jangan bagikan publik)</label>
+        <textarea id="ai-prompt" rows="6" readonly spellcheck="false"></textarea>
+        <button type="button" id="ai-prompt-copy" class="btn-secondary">Salin prompt Gemini</button>
+      </div>
+    </section>
+
     <section class="panel" id="controls-panel" aria-labelledby="controls-heading" hidden>
       <h2 id="controls-heading">Filter &amp; Safe Export</h2>
       <div class="filter-grid">

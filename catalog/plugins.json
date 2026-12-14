@@ -62,7 +62,7 @@
     "image": "joinery-studio.webp",
     "imageAlt": "Dua bagian kayu menampilkan lidah dan lubang sambungan yang sejajar.",
     "downloadUrl": "https://github.com/Luciansvon/Plugin-MCP-Sket/releases/download/v0.7.0/Joinery-Studio-0.2.1.rbz",
-    "size": "91 KiB"
+    "size": "92 KiB"
   },
   {
     "id": "pulgin-namer",
@@ -75,7 +75,7 @@
     "image": "sket-namer.webp",
     "imageAlt": "Pintu kabinet diisolasi dengan warna biru di antara komponen berlabel.",
     "downloadUrl": "https://github.com/Luciansvon/Plugin-MCP-Sket/releases/download/v0.7.0/pulgin_namer-0.6.0.rbz",
-    "size": "260 KiB"
+    "size": "261 KiB"
   },
   {
     "id": "palettegen",
@@ -101,7 +101,7 @@
     "image": "stress-test.webp",
     "imageAlt": "Ilustrasi papan melendut dengan peta warna dari biru hingga merah, bukan hasil uji.",
     "downloadUrl": "https://github.com/Luciansvon/Plugin-MCP-Sket/releases/download/v0.7.0/luciansvon_stress_test-0.6.0-windows-x64.rbz",
-    "size": "720 KiB"
+    "size": "721 KiB"
   },
   {
     "id": "sket-cnc",

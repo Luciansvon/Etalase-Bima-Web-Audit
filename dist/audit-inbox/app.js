@@ -20,6 +20,15 @@
   const summaryLine = document.getElementById('summary-line');
   const findingsRoot = document.getElementById('findings-root');
 
+  const aiPanel = document.getElementById('ai-link-panel');
+  const aiStatus = document.getElementById('ai-link-status');
+  const aiCreate = document.getElementById('ai-link-create');
+  const aiRevoke = document.getElementById('ai-link-revoke');
+  const aiWrap = document.getElementById('ai-prompt-wrap');
+  const aiPrompt = document.getElementById('ai-prompt');
+  let aiActive = false;
+  let aiBusy = false;
+
   let adminToken = '';
   let isBusy = false;
 
@@ -39,10 +48,63 @@
     }
   }
 
+  async function changeAiLink(action) {
+    if (!adminToken || aiBusy) return;
+    if (action === 'create' && aiActive && !window.confirm('Buat link baru? Link tetap sebelumnya tidak bisa dipakai lagi.')) return;
+    if (action === 'revoke' && !window.confirm('Cabut link tetap AI sekarang?')) return;
+    const session = adminToken;
+    aiBusy = true;
+    aiCreate.disabled = aiRevoke.disabled = true;
+    try {
+      const res = await fetch('/api/audit/task-links', {
+        method: 'POST', cache: 'no-store',
+        headers: {'Authorization': 'Bearer ' + session, 'Content-Type': 'application/json'},
+        body: JSON.stringify({action}),
+      });
+      const data = await res.json();
+      if (adminToken !== session) return;
+      if (!res.ok) throw new Error(data.error || 'Perubahan gagal');
+      aiActive = data.active === true;
+      aiCreate.textContent = aiActive ? 'Ganti link tetap' : 'Buat link tetap';
+      aiStatus.textContent = aiActive ? 'Link tetap aktif sampai kamu cabut atau ganti.' : 'Belum ada link tetap aktif.';
+      if (action === 'revoke') { aiPrompt.value = ''; aiWrap.hidden = true; }
+      if (action === 'create' && /^p1\.[a-f0-9]{64}$/.test(data.token || '')) {
+        const url = new URL('/audit-drop/',location.origin);
+        url.hash = 'task=' + data.token;
+        aiPrompt.value = [
+          'Audit repo Etalase di https://github.com/Luciansvon/Etalase-Bima-Web-Audit secara read-only. Fokus UI, navigasi, link unduhan, dokumentasi, performa, dan kualitas kode. Jangan ubah repo atau jalankan patch.',
+          'Setelah selesai, buka link kirim laporan ini dengan browser Task: ' + url.href,
+          'Isi Audit JSON Payload seperti contoh di halaman. project etalase-bima, audit_round 1, maksimal 15 temuan, tanpa repro_steps. Kategori: ui, accessibility, navigation, download, maintenance, documentation, performance, code-quality, atau logic. Sertakan bukti dan saran atau potongan perbaikan di suggested_fix.',
+          'Jika sudah ada perbaikan kecil yang cocok dijadikan PR, isi suggested_fix dengan ETALASE_PATCH_V1 lalu JSON berisi path, base_sha (Git blob SHA), before, dan after. File yang didukung: src/index.template.html, dist/style-v5.css, dist/rak.css, README.md, AUDIT.md. Kalau belum ada patch yang valid, kirim saran biasa untuk Issue.',
+          'Klik Validate & Submit Audit JSON. Berhenti setelah muncul receipt AUD-… dan berikan nomornya. Jika tidak ada temuan, tidak perlu submit.'
+        ].join('\n\n');
+        aiWrap.hidden = false;
+      }
+    } catch (err) {
+      if(adminToken === session) aiStatus.textContent = 'Link belum bisa diproses: ' + err.message;
+    } finally {
+      aiBusy = false;
+      if (adminToken === session) { aiCreate.disabled = false; aiRevoke.disabled = !aiActive; }
+    }
+  }
+  aiCreate.addEventListener('click', () => changeAiLink('create'));
+  aiRevoke.addEventListener('click', () => changeAiLink('revoke'));
+  document.getElementById('ai-prompt-copy').addEventListener('click', async () => {
+    if (!aiPrompt.value || !adminToken) return;
+    try { await navigator.clipboard.writeText(aiPrompt.value); aiStatus.textContent = 'Prompt Gemini tersalin.'; }
+    catch { aiPrompt.select(); aiStatus.textContent = 'Pilih Ctrl+C untuk menyalin prompt.'; }
+  });
+
   function lockInbox(reason) {
     adminToken = '';
     adminPassInput.value = '';
     controlsPanel.hidden = true;
+    aiPanel.hidden = true;
+    aiWrap.hidden = true;
+    aiPrompt.value = '';
+    aiStatus.textContent = '';
+    aiCreate.disabled = aiRevoke.disabled = true;
+    aiActive = false;
     resultsPanel.hidden = true;
     lockBtn.disabled = true;
     summaryLine.textContent = '0 findings';
@@ -134,6 +196,65 @@
     }
   }
 
+  function attachGithubReview(card, finding) {
+    if (finding.project !== 'etalase-bima') return;
+    const wrap = document.createElement('div');
+    wrap.className = 'actions';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn-secondary';
+    button.textContent = 'Siapkan Issue / PR';
+    const preview = document.createElement('div');
+    const status = document.createElement('p');
+    status.setAttribute('role','status');
+    async function call(action,kind,review) {
+      const current = adminToken;
+      const res = await fetch('/api/audit/github',{
+        method:'POST', cache:'no-store',
+        headers:{Authorization:'Bearer '+current,'Content-Type':'application/json'},
+        body:JSON.stringify({id:finding.id,action,kind,review}),
+      });
+      const data=await res.json();
+      if(current!==adminToken || !card.isConnected) throw new Error('Inbox berubah. Buka ulang temuan.');
+      if(!res.ok) throw new Error(data.error || 'GitHub belum merespons.');
+      return data;
+    }
+    button.addEventListener('click',async()=>{
+      button.disabled=true;
+      preview.replaceChildren();
+      try {
+        const data=await call('preview');
+        const label=data.kind==='draft_pr'?'draft PR':'Issue';
+        status.textContent=label+' → '+data.repo+' (publik)';
+        preview.append(createDetailPre('Judul',data.title),createDetailPre('Isi',data.body));
+        if(data.patch)preview.append(createDetailPre('File',data.patch.path),createDetailPre('Sebelum',data.patch.before),createDetailPre('Sesudah',data.patch.after));
+        if (!data.connected && data.kind==='issue') {
+          const link=document.createElement('a');
+          const href=new URL('https://github.com/'+data.repo+'/issues/new');
+          href.search=new URLSearchParams({title:data.title,body:data.body.slice(0,3000)});
+          link.href=href.href; link.target='_blank'; link.rel='noreferrer noopener'; link.textContent='Buka draf Issue di GitHub';
+          preview.append(link);
+        } else if (!data.connected) {
+          status.textContent+=' · Koneksi GitHub diperlukan untuk membuka draft PR.';
+        } else {
+          const approve=document.createElement('button');
+          approve.type='button';approve.className='btn-primary';approve.textContent='Terbitkan '+label;
+          approve.addEventListener('click',async()=>{
+            approve.disabled=true;
+            try {
+              const output=await call('publish',data.kind,data.review);
+              const link=document.createElement('a');link.href=output.url;link.target='_blank';link.rel='noreferrer noopener';
+              link.textContent='Lihat '+label+' di GitHub'; preview.replaceChildren(link);
+              status.textContent=label+' sudah dibuat.';
+            } catch(e) {status.textContent=e.message;}
+          });
+          preview.append(approve);
+        }
+      } catch(e) {status.textContent=e.message;}
+      finally {button.disabled=false;}
+    });
+    wrap.append(button,status);card.append(wrap,preview);
+  }
   function renderFindingCard(finding) {
     const card = document.createElement('article');
     card.className = 'finding-card';
@@ -260,6 +381,7 @@
     }
 
     card.appendChild(details);
+    attachGithubReview(card,finding);
     return card;
   }
 
@@ -300,6 +422,10 @@
       }
 
       controlsPanel.hidden = false;
+      if (aiPanel.hidden) {
+        aiPanel.hidden = false;
+        void changeAiLink('status');
+      }
       resultsPanel.hidden = false;
       lockBtn.disabled = false;
 
