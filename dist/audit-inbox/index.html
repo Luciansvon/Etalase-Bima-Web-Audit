@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Audit Inbox — Etalase Bima Admin</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main class="container">
+    <header class="page-head">
+      <h1>Audit Inbox</h1>
+      <p class="lead">Admin triage dashboard for incoming AI audit findings. All finding text is rendered strictly as plain text.</p>
+    </header>
+
+    <section class="panel" aria-labelledby="auth-heading">
+      <h2 id="auth-heading">Admin Unlock</h2>
+      <form id="auth-form" class="inline-form">
+        <div class="field grow">
+          <label for="admin-pass">Admin Passcode (memory-only, never saved to storage)</label>
+          <input type="password" id="admin-pass" autocomplete="off" spellcheck="false" placeholder="Enter ADMIN_PASS">
+        </div>
+        <div class="actions align-end">
+          <button type="submit" id="unlock-btn" class="btn-primary">Unlock Inbox</button>
+          <button type="button" id="lock-btn" class="btn-secondary" disabled>Lock &amp; Clear</button>
+        </div>
+      </form>
+      <p id="status-banner" class="status-banner" role="status" aria-live="polite">Locked. Enter Admin Passcode to load findings.</p>
+    </section>
+
+    <section class="panel" id="controls-panel" aria-labelledby="controls-heading" hidden>
+      <h2 id="controls-heading">Filter &amp; Safe Export</h2>
+      <div class="filter-grid">
+        <div class="field">
+          <label for="filter-project">Project Slug</label>
+          <input type="text" id="filter-project" placeholder="all projects (e.g. ecodraft)" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="filter-severity">Severity</label>
+          <select id="filter-severity">
+            <option value="ALL">All severities</option>
+            <option value="P0">P0 (Critical)</option>
+            <option value="P1">P1 (High)</option>
+            <option value="P2">P2 (Medium)</option>
+            <option value="P3">P3 (Low)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filter-status">Status</label>
+          <select id="filter-status">
+            <option value="open" selected>open</option>
+            <option value="verified">verified</option>
+            <option value="false_positive">false_positive</option>
+            <option value="fixed">fixed</option>
+            <option value="all">all statuses</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="refresh-btn" class="btn-primary">Refresh Findings</button>
+        <button type="button" id="export-md-btn" class="btn-secondary">Export Safe Markdown (.md)</button>
+        <button type="button" id="export-json-btn" class="btn-secondary">Export Safe JSON (.json)</button>
+      </div>
+    </section>
+
+    <section class="panel" id="results-panel" aria-labelledby="results-heading" hidden>
+      <div class="results-head">
+        <h2 id="results-heading">Findings</h2>
+        <p id="summary-line" class="summary-line">0 findings</p>
+      </div>
+      <div id="findings-root" class="findings-list"></div>
+    </section>
+  </main>
+</body>
+</html>

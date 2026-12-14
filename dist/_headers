@@ -5,3 +5,11 @@
 
 /plugin-versions.json
   Cache-Control: no-store
+
+/audit-drop/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store
+
+/audit-inbox/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store

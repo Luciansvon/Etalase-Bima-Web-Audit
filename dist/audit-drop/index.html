@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>AI Audit Drop</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main class="container">
+    <header class="page-head">
+      <h1>AI Audit Drop</h1>
+      <p class="lead">Write-only bug audit ingestion endpoint. Submit structured JSON findings and stop once the receipt shows <strong>STATUS: ACCEPTED</strong>.</p>
+    </header>
+
+    <section class="panel" aria-labelledby="auth-heading">
+      <h2 id="auth-heading">1. Submission Passcode</h2>
+      <div class="field">
+        <label for="passcode">Submission Passcode (AI_SUBMIT_PASS)</label>
+        <input type="text" id="passcode" name="passcode" autocomplete="off" spellcheck="false" placeholder="Paste 24+ character submission passcode">
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="bulk-heading">
+      <h2 id="bulk-heading">2. Bulk JSON Submission (Default)</h2>
+      <div class="field">
+        <label for="json-file">Optional: Load JSON from file (.json or .txt)</label>
+        <input type="file" id="json-file" accept=".json,.txt,application/json,text/plain">
+      </div>
+      <div class="field">
+        <label for="json-payload">Audit JSON Payload (Markdown code fences are stripped automatically)</label>
+        <textarea id="json-payload" rows="16" spellcheck="false" placeholder='{"project":"ecodraft","audit_round":1,"findings":[...]}'></textarea>
+      </div>
+      <div class="actions">
+        <button id="submit-json-btn" type="button" class="btn-primary">Validate &amp; Submit Audit JSON</button>
+        <button id="clear-json-btn" type="button" class="btn-secondary">Clear</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="receipt-heading">
+      <h2 id="receipt-heading">3. Submission Receipt</h2>
+      <pre id="receipt-output" class="receipt" role="status" aria-live="polite">Awaiting submission...</pre>
+    </section>
+
+    <details class="panel">
+      <summary>Single-Finding Fallback Form</summary>
+      <div class="fallback-grid">
+        <div class="field">
+          <label for="sf-project">Project Slug</label>
+          <input type="text" id="sf-project" placeholder="ecodraft">
+        </div>
+        <div class="field">
+          <label for="sf-round">Audit Round</label>
+          <input type="number" id="sf-round" min="1" max="10000" value="1">
+        </div>
+        <div class="field">
+          <label for="sf-provider">Agent Provider</label>
+          <input type="text" id="sf-provider" placeholder="gemini-task">
+        </div>
+        <div class="field">
+          <label for="sf-severity">Severity</label>
+          <select id="sf-severity">
+            <option value="P0">P0 (Critical)</option>
+            <option value="P1">P1 (High)</option>
+            <option value="P2" selected>P2 (Medium)</option>
+            <option value="P3">P3 (Low)</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="sf-title">Title (max 200 chars)</label>
+          <input type="text" id="sf-title" maxlength="200">
+        </div>
+        <div class="field full">
+          <label for="sf-location">Location (file:line or route, max 300 chars)</label>
+          <input type="text" id="sf-location" maxlength="300">
+        </div>
+        <div class="field full">
+          <label for="sf-expected">Expected Behavior</label>
+          <textarea id="sf-expected" rows="2"></textarea>
+        </div>
+        <div class="field full">
+          <label for="sf-actual">Actual Behavior</label>
+          <textarea id="sf-actual" rows="2"></textarea>
+        </div>
+        <div class="field full">
+          <label for="sf-evidence">Evidence (logs, stack trace, or observed output)</label>
+          <textarea id="sf-evidence" rows="3"></textarea>
+        </div>
+        <div class="field full">
+          <label for="sf-repro">Repro Steps (one step per line)</label>
+          <textarea id="sf-repro" rows="3"></textarea>
+        </div>
+        <div class="field full">
+          <label for="sf-fix">Suggested Fix (optional)</label>
+          <textarea id="sf-fix" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="submit-single-btn" type="button" class="btn-primary">Assemble &amp; Submit Single Finding</button>
+      </div>
+    </details>
+
+    <details class="panel">
+      <summary>Required JSON Schema Example</summary>
+      <pre class="schema-example">{
+  "project": "ecodraft",
+  "audit_round": 1,
+  "agent_meta": {
+    "provider": "gemini-task",
+    "model_note": "round-1",
+    "audited_at": "2026-12-14T10:00:00Z"
+  },
+  "findings": [
+    {
+      "local_id": "BUG-01",
+      "title": "Canvas crash at 500% zoom",
+      "severity": "P1",
+      "category": "logic",
+      "location": "src/canvas.js:42",
+      "repro_steps": ["Open drawing", "Zoom to 500%"],
+      "expected": "Viewport clamps zoom cleanly",
+      "actual": "NaN scale breaks render loop",
+      "evidence": "TypeError: Cannot read properties of NaN",
+      "confidence": "high",
+      "suggested_fix": "Clamp zoom scale between 0.1 and 4.0"
+    }
+  ]
+}</pre>
+    </details>
+  </main>
+</body>
+</html>

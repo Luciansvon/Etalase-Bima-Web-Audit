@@ -28,3 +28,6 @@ Buka http://127.0.0.1:8000/; di Windows, gunakan `py -3` jika `python3` tidak te
 Edit template/data lalu jalankan `node scripts/build-catalog.mjs` untuk membangun ulang HTML. Three.js dan font disertakan dengan lisensi upstream. Repo tidak memuat konfigurasi penyedia hosting, workflow deploy, atau kredensial. Baseline snapshot: `5e09a321e7a208f3c569c51abcbf972e18cc9672` pada sumber preview privat.
 
 Lihat [AUDIT.md](AUDIT.md) untuk brief auditor. Jangan mengunggah kode ke layanan lain atau membuka akses publik tanpa izin Bima.
+
+## AI Audit Bridge
+See [deployment and access notes](docs/audit-bridge-deploy.md). The public catalog and downloads are independent of this feature.
