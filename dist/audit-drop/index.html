@@ -15,11 +15,12 @@
       <p class="lead">Write-only bug audit ingestion endpoint. Submit structured JSON findings and stop once the receipt shows <strong>STATUS: ACCEPTED</strong>.</p>
     </header>
 
-    <section class="panel" aria-labelledby="auth-heading">
+    <p id="task-link-mode" role="status" hidden>AI submission link active. No password needed. Paste the audit report below, then click Validate &amp; Submit.</p>
+    <section class="panel" id="passcode-panel" aria-labelledby="auth-heading">
       <h2 id="auth-heading">1. Submission Passcode</h2>
       <div class="field">
         <label for="passcode">Submission Passcode (AI_SUBMIT_PASS)</label>
-        <input type="text" id="passcode" name="passcode" autocomplete="off" spellcheck="false" placeholder="Paste 24+ character submission passcode">
+        <input type="text" id="passcode" autocomplete="off" spellcheck="false" placeholder="Paste 24+ character submission passcode">
       </div>
     </section>
 
@@ -105,7 +106,7 @@
     <details class="panel">
       <summary>Required JSON Schema Example</summary>
       <pre class="schema-example">{
-  "project": "ecodraft",
+  "project": "etalase-bima",
   "audit_round": 1,
   "agent_meta": {
     "provider": "gemini-task",

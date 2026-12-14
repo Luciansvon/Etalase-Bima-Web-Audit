@@ -15,8 +15,8 @@ function makeReceiptId(nowIso) {
   return `AUD-${ymd}-${randomHex(3).toUpperCase()}`;
 }
 
-export async function saveAuditSubmission(db, payload, { ipHash, nowIso = new Date().toISOString() }) {
-  const receiptId = makeReceiptId(nowIso);
+export async function saveAuditSubmission(db, payload, { ipHash, nowIso = new Date().toISOString(), receiptOverride }) {
+  const receiptId = receiptOverride || makeReceiptId(nowIso);
   const { project, audit_round, agent_meta, findings } = payload;
 
   // Step 1: Compute fingerprints & deduplicate intra-batch duplicates in memory (P-03)

@@ -685,3 +685,5 @@ body:has(.work-detail[open]) { overflow: hidden; }
   .site-nav a { min-inline-size:2.75rem; min-block-size:2.75rem; justify-content:center; }
   .card-title-link { display:inline-flex; align-items:center; min-block-size:2.75rem; }
 }
+
+.not-found { padding-block: clamp(2rem, 8vw, 5rem); }

@@ -21,7 +21,7 @@ Buka http://127.0.0.1:8000/; di Windows, gunakan `py -3` jika `python3` tidak te
 |---|---|
 | Template dan data katalog | `src/index.template.html`, `catalog/plugins.json` |
 | Web statis | `dist/index.html`, `dist/app-v5.js`, `dist/style-v5.css` |
-| Latar scroll | `dist/rak.css`, `dist/rak.mjs`, `dist/rak-motion.mjs`, `dist/rak-material.mjs` |
+| Latar scroll | `dist/rak.css`, `dist/rak.mjs`, `dist/rak-motion.mjs`, `dist/rak-material.mjs`, `dist/rak-camera.mjs` (framing), `dist/rak-state.mjs` (pemilihan poster dan render) |
 | Geometri CAD dan poster | `cad/rak.py`, `cad/rak-posters.py`, `dist/assets/bangku/rak-*.webp`, `Rak-Display-Demo.*` |
 | Sinkronisasi metadata unduhan | `scripts/sync-releases.mjs`; tes lokal memakai fixture, bukan rilis sungguhan |
 
@@ -31,3 +31,5 @@ Lihat [AUDIT.md](AUDIT.md) untuk brief auditor. Jangan mengunggah kode ke layana
 
 ## AI Audit Bridge
 See [deployment and access notes](docs/audit-bridge-deploy.md). The public catalog and downloads are independent of this feature.
+
+Untuk audit branch ini, mulai dari [catatan patch Etalase](docs/etalase-patch-review.md).

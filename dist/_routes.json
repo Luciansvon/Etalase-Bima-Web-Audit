@@ -1,1 +1,1 @@
-{"version":1,"include":["/api/audit/submit","/api/audit/batches","/api/audit/findings","/api/audit/export"],"exclude":[]}
+{"version":1,"include":["/api/audit/submit","/api/audit/batches","/api/audit/findings","/api/audit/export","/api/audit/task-links","/api/audit/github"],"exclude":[]}
